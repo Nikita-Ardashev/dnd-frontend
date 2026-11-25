@@ -12,19 +12,25 @@ import styles from './sources.module.sass';
 
 export function Sources() {
 	const [activeTab, setActiveTab] = useState<TSourceTab>('all');
+	const [search, setSearch] = useState('');
 
-	const filteredContent = MOCK_SOURCES.filter((item) => {
-		if (activeTab === 'all') return true;
-		return item.type === activeTab;
-	});
-
-	const contentRender = (
-		<div className={styles.content}>
-			{filteredContent.map((item, index) => (
-				<Tile img={item.preview} key={`${index}-${item.preview}`} />
-			))}
-		</div>
+	const query = search.trim().toLowerCase();
+	const filteredContent = MOCK_SOURCES.filter(
+		(item) =>
+			(activeTab === 'all' || item.type === activeTab) &&
+			item.name.toLowerCase().includes(query),
 	);
+
+	const contentRender =
+		filteredContent.length > 0 ? (
+			<div className={styles.content}>
+				{filteredContent.map((item) => (
+					<Tile img={item.preview} title={item.name} key={item.id} />
+				))}
+			</div>
+		) : (
+			<p role="status">Ресурсы не найдены</p>
+		);
 
 	return (
 		<HiddenSidebar
@@ -34,7 +40,13 @@ export function Sources() {
 			title="Ресурсы"
 		>
 			<div className={styles.search}>
-				<Input placeholder="Search..." />
+				<Input
+					type="search"
+					aria-label="Поиск ресурсов"
+					placeholder="Поиск…"
+					value={search}
+					onChange={(event) => setSearch(event.target.value)}
+				/>
 			</div>
 			<Tabs
 				defaultValue={'all' as TSourceTab}

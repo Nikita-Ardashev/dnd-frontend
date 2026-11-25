@@ -58,6 +58,14 @@ export const RootStore = Root.create({
 					matrix4: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
 				},
 			},
+			grids: {
+				'default-grid': {
+					id: 'default-grid',
+					position: [-0.5, -0.5, -0.5],
+					width: 20,
+					height: 20,
+				},
+			},
 		},
 		tools: createDefaultTools(),
 	},

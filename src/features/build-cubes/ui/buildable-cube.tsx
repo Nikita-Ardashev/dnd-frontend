@@ -3,7 +3,7 @@
 import { useCursor } from '@react-three/drei';
 import { ThreeElements, ThreeEvent } from '@react-three/fiber';
 import { observer } from 'mobx-react-lite';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BoxGeometry } from 'three';
 
 import { CubeMaterial } from '@/entities/mesh';
@@ -27,84 +27,67 @@ export const BuildableCube = observer(function BuildableCube({
 }: IProps) {
 	const scene = useStoreScene();
 	const cube = scene.construct.getCubeById(cubeId);
+	const { isBuild } = scene.tools.getCurrent;
+	const [hoveredFace, setHoveredFace] = useState<IReturnCubePosition | null>(null);
+	const visibleFace = isBuild ? hoveredFace : null;
+	useCursor(visibleFace !== null);
 
-	const isHovered = cube?.isHovered ?? false;
-	const setHovered = (hovered: boolean) => {
-		if (cube) {
-			cube.setHovered(hovered);
-		}
-	};
-	const [newCubePosition, setNewCubePosition] = useState<IReturnCubePosition | null>(
-		null,
-	);
-	useCursor(isHovered, 'pointer', 'auto');
+	useEffect(() => {
+		if (!isBuild) setHoveredFace(null);
+	}, [isBuild]);
 
 	if (cube === undefined) {
 		throw new Error(`Не удалось получить строительный куб по id: ${cubeId}`);
 	}
 
-	const { isBuild } = scene.tools.getCurrent;
-
 	const position = cube.getPlacement.position;
 
 	const textures = cube.textures?.getTextureMap;
 
-	const handlerPointerOver = (e: ThreeEvent<PointerEvent>) => {
-		if (!isBuild) return;
-		e.stopPropagation();
-		setHovered(true);
-	};
-	const handlerPointerOut = (e: ThreeEvent<PointerEvent>) => {
-		if (!isBuild) return;
-		e.stopPropagation();
-		setHovered(false);
-	};
 	const handlerPointerMove = (e: ThreeEvent<PointerEvent>) => {
 		if (!isBuild) return;
 		e.stopPropagation();
 		if (e.normal === undefined) return;
-		const cubePosition = getCubePosition(e.normal, e.object.position);
-		setNewCubePosition(cubePosition);
+		const next = getCubePosition(e.normal, e.object.position);
+		setHoveredFace((current) =>
+			current?.side === next.side && current.position.equals(next.position)
+				? current
+				: next,
+		);
 	};
 
 	const handlerOnClickLeft = (e: ThreeEvent<PointerEvent>) => {
 		if (!isBuild) return;
 		e.stopPropagation();
 
-		if (newCubePosition === null) return;
+		if (e.delta > 2 || e.normal === undefined) return;
 
-		scene.construct.addCell(newCubePosition.position.toArray());
-		setHovered(false);
+		const next = getCubePosition(e.normal, e.object.position);
+		const added = scene.construct.addCell(next.position.toArray());
+		if (added) setHoveredFace(null);
 	};
 
 	const handleOnClickRight = (e: ThreeEvent<PointerEvent>) => {
 		if (!isBuild) return;
 		e.stopPropagation();
+		if (e.delta > 2) return;
 		scene.construct.removeCell(cubeId);
 	};
 
 	return (
-		<>
-			<group>
-				<mesh
-					geometry={defaultGeometry}
-					onPointerOver={handlerPointerOver}
-					onPointerOut={handlerPointerOut}
-					onClick={handlerOnClickLeft}
-					onContextMenu={handleOnClickRight}
-					onPointerMove={handlerPointerMove}
-					position={position}
-					{...meshProps}
-				>
-					<CubeMaterial isHovered={isHovered} textures={textures} />
-				</mesh>
-				{isBuild &&
-					isHovered &&
-					newCubePosition !== null &&
-					newCubePosition?.side !== 'unknown' && (
-						<CubeSideHighlight planePosition={newCubePosition} />
-					)}
-			</group>
-		</>
+		<group>
+			<mesh
+				geometry={defaultGeometry}
+				onPointerOut={() => setHoveredFace(null)}
+				onClick={handlerOnClickLeft}
+				onContextMenu={handleOnClickRight}
+				onPointerMove={handlerPointerMove}
+				position={position}
+				{...meshProps}
+			>
+				<CubeMaterial isHovered={visibleFace !== null} textures={textures} />
+			</mesh>
+			{visibleFace && <CubeSideHighlight planePosition={visibleFace} />}
+		</group>
 	);
 });

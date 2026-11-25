@@ -24,11 +24,7 @@ export const ToolbarScene = observer(function ToolbarScene() {
 				<Tooltip key={`${t.name}_${t.id}_${i}`}>
 					<TooltipTrigger
 						render={
-							<ToggleGroupItem
-								onClick={() => {
-									tools.setCurrent(t.id);
-								}}
-							>
+							<ToggleGroupItem value={t.id}>
 								<Image
 									src={t.iconURL}
 									alt={t.name}
@@ -52,7 +48,14 @@ export const ToolbarScene = observer(function ToolbarScene() {
 	);
 	return (
 		<Toolbar>
-			<ToggleGroup>{toolsRender}</ToggleGroup>
+			<ToggleGroup
+				value={[tools.getCurrent.id]}
+				onValueChange={([toolId]) => {
+					if (toolId !== undefined) tools.setCurrent(toolId);
+				}}
+			>
+				{toolsRender}
+			</ToggleGroup>
 		</Toolbar>
 	);
 });
